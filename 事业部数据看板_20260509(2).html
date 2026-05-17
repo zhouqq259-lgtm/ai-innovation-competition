@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LeaseRadar 事业部数据看板 - 2026年05月09日</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;background:#0a0e17;color:#c8d6e5;line-height:1.5;overflow-x:hidden}
+
+/* === Header === */
+.header{background:linear-gradient(135deg,#0d1b2a 0%,#1b2838 100%);padding:20px 32px;border-bottom:1px solid #1e3a5f;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:100;backdrop-filter:blur(10px)}
+.header h1{font-size:20px;font-weight:700;background:linear-gradient(135deg,#4fc3f7,#81d4fa);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.header .meta{color:#5a7a94;font-size:13px;display:flex;gap:16px;align-items:center}
+.header .meta .badge{background:rgba(79,195,247,0.1);border:1px solid rgba(79,195,247,0.2);padding:4px 12px;border-radius:20px;color:#4fc3f7;font-size:12px}
+.container{max-width:1500px;margin:0 auto;padding:20px 24px}
+
+/* === KPI Row === */
+.kpi-row{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;margin-bottom:24px}
+.kpi-card{background:linear-gradient(135deg,#111d2e 0%,#162a3e 100%);border:1px solid #1a2d42;border-radius:12px;padding:18px 20px;position:relative;overflow:hidden;transition:transform .2s,box-shadow .2s}
+.kpi-card:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,0,0,0.3)}
+.kpi-card::before{content:'';position:absolute;top:0;left:0;width:100%;height:3px}
+.kpi-card.c1::before{background:linear-gradient(90deg,#4fc3f7,#29b6f6)}
+.kpi-card.c2::before{background:linear-gradient(90deg,#66bb6a,#4caf50)}
+.kpi-card.c3::before{background:linear-gradient(90deg,#ffa726,#ff9800)}
+.kpi-card.c4::before{background:linear-gradient(90deg,#ef5350,#f44336)}
+.kpi-card.c5::before{background:linear-gradient(90deg,#ab47bc,#9c27b0)}
+.kpi-card.c6::before{background:linear-gradient(90deg,#26c6da,#00bcd4)}
+.kpi-icon{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px;margin-bottom:10px}
+.kpi-label{font-size:11px;color:#5a7a94;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px}
+.kpi-value{font-size:26px;font-weight:700;color:#fff}
+.kpi-sub{font-size:11px;color:#3d5a73;margin-top:4px}
+
+/* === Tabs === */
+.tabs{display:flex;gap:4px;margin-bottom:20px;background:#111d2e;border-radius:12px;padding:5px;border:1px solid #1a2d42;overflow-x:auto}
+.tab{padding:10px 20px;cursor:pointer;border-radius:9px;font-size:13px;font-weight:600;color:#5a7a94;transition:all .2s;text-align:center;white-space:nowrap;flex:1;min-width:80px}
+.tab:hover{background:#1a2d42;color:#8ab4d0}
+.tab.active{background:linear-gradient(135deg,#1565c0,#0d47a1);color:#fff;box-shadow:0 2px 12px rgba(21,101,192,0.4)}
+
+/* === Grid === */
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:20px}
+.grid.triple{grid-template-columns:1fr 1fr 1fr}
+.grid.quad{grid-template-columns:1fr 1fr 1fr 1fr}
+.panel{background:linear-gradient(135deg,#111d2e 0%,#162a3e 100%);border:1px solid #1a2d42;border-radius:12px;padding:20px;transition:box-shadow .2s}
+.panel:hover{box-shadow:0 4px 16px rgba(0,0,0,0.2)}
+.panel.full{grid-column:1/-1}
+.panel-title{font-size:14px;font-weight:600;color:#4fc3f7;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid #1a2d42;display:flex;align-items:center;gap:8px}
+.panel-title .dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+
+/* === Mini KPIs === */
+.mini-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.mini-kpi{text-align:center;padding:14px 8px;background:rgba(79,195,247,0.03);border:1px solid rgba(79,195,247,0.08);border-radius:10px;transition:background .2s}
+.mini-kpi:hover{background:rgba(79,195,247,0.08)}
+.mini-kpi .val{font-size:20px;font-weight:700;color:#fff}
+.mini-kpi .lbl{font-size:11px;color:#5a7a94;margin-top:4px}
+.mini-kpi.danger .val{color:#ef5350}
+.mini-kpi.warn .val{color:#ffa726}
+.mini-kpi.ok .val{color:#66bb6a}
+
+/* === Metric Pairs === */
+.metric-pair{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.metric-item{padding:12px;background:rgba(79,195,247,0.03);border:1px solid rgba(79,195,247,0.06);border-radius:8px}
+.metric-item .mi-label{font-size:11px;color:#5a7a94}
+.metric-item .mi-value{font-size:17px;font-weight:700;color:#fff;margin-top:4px}
+
+/* === Bar Chart === */
+.bar-chart{display:flex;align-items:flex-end;gap:6px;height:170px;padding-top:10px}
+.bar-col{display:flex;flex-direction:column;align-items:center;flex:1}
+.bar{width:100%;border-radius:4px 4px 0 0;transition:height .5s ease;min-height:2px;position:relative}
+.bar:hover{opacity:0.85}
+.bar-label{font-size:10px;color:#5a7a94;margin-top:6px;text-align:center;white-space:nowrap}
+.bar-val{font-size:11px;color:#fff;font-weight:600;margin-bottom:4px}
+
+/* === Donut === */
+.donut-wrap{display:flex;align-items:center;gap:24px;justify-content:center;padding:10px 0}
+.donut{width:130px;height:130px;border-radius:50%;position:relative;flex-shrink:0}
+.donut-hole{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:70px;height:70px;background:#111d2e;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-direction:column}
+.donut-hole .dval{font-size:16px;font-weight:700;color:#fff}
+.donut-hole .dlbl{font-size:9px;color:#5a7a94}
+.donut-legend{display:flex;flex-direction:column;gap:8px}
+.donut-legend-item{display:flex;align-items:center;gap:8px;font-size:12px;color:#8ab4d0}
+.donut-legend-item .dot{width:10px;height:10px;border-radius:3px;flex-shrink:0}
+
+/* === Gauge === */
+.gauge-wrap{text-align:center;padding:10px 0}
+.gauge-wrap svg{filter:drop-shadow(0 0 8px rgba(79,195,247,0.2))}
+
+/* === Risk Badge === */
+.risk-badge{display:inline-block;padding:3px 10px;border-radius:12px;font-size:12px;font-weight:600}
+.risk-low{background:rgba(102,187,106,0.15);color:#66bb6a}
+.risk-mid{background:rgba(255,167,38,0.15);color:#ffa726}
+.risk-high{background:rgba(239,83,80,0.15);color:#ef5350}
+
+/* === Alert Colors === */
+.alert-ok{color:#66bb6a}
+.alert-warn{color:#ffa726}
+.alert-danger{color:#ef5350}
+
+/* === Table === */
+.data-table{width:100%;border-collapse:collapse}
+.data-table th{padding:10px 12px;text-align:left;font-size:11px;color:#5a7a94;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;border-bottom:2px solid #1a2d42;white-space:nowrap}
+.data-table td{padding:10px 12px;font-size:13px;border-bottom:1px solid rgba(26,45,66,0.5)}
+.data-table tr:hover{background:rgba(79,195,247,0.04)}
+.data-table .name{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+.data-table .name:hover{color:#4fc3f7}
+.data-table .num{text-align:right;font-variant-numeric:tabular-nums}
+
+/* === Heatmap Table === */
+.heatmap{width:100%;border-collapse:collapse}
+.heatmap th{padding:8px 10px;text-align:center;font-size:11px;color:#5a7a94;font-weight:600;border-bottom:2px solid #1a2d42}
+.heatmap td{padding:8px 10px;text-align:center;font-size:13px;border-bottom:1px solid rgba(26,45,66,0.3)}
+.heatmap tr:hover{background:rgba(79,195,247,0.04)}
+.heatmap .div-name{text-align:left;font-weight:600;color:#8ab4d0;white-space:nowrap}
+
+/* === Comparison Bar === */
+.cmp-bar-wrap{margin-bottom:12px}
+.cmp-bar-label{display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px}
+.cmp-bar-label .name{color:#8ab4d0;font-weight:600}
+.cmp-bar-label .value{color:#5a7a94}
+.cmp-bar{height:22px;background:#0d1520;border-radius:6px;overflow:hidden;position:relative}
+.cmp-bar-fill{height:100%;border-radius:6px;transition:width .6s ease;display:flex;align-items:center;justify-content:flex-end;padding-right:8px;font-size:10px;color:#fff;font-weight:600}
+
+/* === Radar Chart === */
+.radar-wrap{display:flex;justify-content:center;padding:10px 0}
+.radar-wrap svg{filter:drop-shadow(0 0 12px rgba(79,195,247,0.15))}
+
+/* === Overview Grid === */
+.overview-card{background:linear-gradient(135deg,#111d2e 0%,#162a3e 100%);border:1px solid #1a2d42;border-radius:12px;padding:16px;cursor:pointer;transition:all .25s;position:relative;overflow:hidden}
+.overview-card:hover{transform:translateY(-3px);box-shadow:0 8px 28px rgba(0,0,0,0.35);border-color:#2a4a6a}
+.overview-card::after{content:'';position:absolute;top:0;left:0;width:100%;height:3px}
+.overview-card .oc-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.overview-card .oc-name{font-size:15px;font-weight:700;color:#fff}
+.overview-card .oc-badge{font-size:11px;padding:3px 10px;border-radius:10px}
+.overview-card .oc-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:10px}
+.overview-card .oc-item{text-align:center;padding:8px 4px;background:rgba(79,195,247,0.04);border-radius:8px}
+.overview-card .oc-item .v{font-size:16px;font-weight:700;color:#fff}
+.overview-card .oc-item .l{font-size:10px;color:#5a7a94;margin-top:2px}
+
+/* === Stacked Bar (overview) === */
+.stacked-bar-wrap{margin-bottom:14px}
+.stacked-bar-label{display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px}
+.stacked-bar-label .sname{color:#8ab4d0;font-weight:600}
+.stacked-bar-label .sval{color:#5a7a94}
+.stacked-bar{height:26px;background:#0d1520;border-radius:6px;overflow:hidden;display:flex}
+.stacked-seg{height:100%;transition:width .6s ease;position:relative;display:flex;align-items:center;justify-content:center;font-size:10px;color:#fff;font-weight:600}
+.stacked-seg:first-child{border-radius:6px 0 0 6px}
+.stacked-seg:last-child{border-radius:0 6px 6px 0}
+.stacked-seg:only-child{border-radius:6px}
+
+/* === Scrollbar === */
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:#0a0e17}
+::-webkit-scrollbar-thumb{background:#1a2d42;border-radius:3px}
+
+/* === Responsive === */
+@media(max-width:1400px){.kpi-row{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:1100px){.grid,.grid.triple{grid-template-columns:1fr}.grid.quad{grid-template-columns:1fr 1fr}}
+@media(max-width:768px){.kpi-row{grid-template-columns:1fr 1fr}.grid.quad{grid-template-columns:1fr}}
+
+/* === Animations === */
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeInUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.7}}
+@keyframes countUp{from{opacity:0;transform:scale(0.8)}to{opacity:1;transform:scale(1)}}
+.fade-in{animation:fadeIn .4s ease}
+.fade-in-up{animation:fadeInUp .5s ease both}
+.pulse{animation:pulse 2s ease-in-out infinite}
+
+/* === Tooltip === */
+[data-tip]{position:relative;cursor:help}
+[data-tip]:hover::after{content:attr(data-tip);position:absolute;bottom:100%;left:50%;transform:translateX(-50%);background:#1a2d42;color:#c8d6e5;padding:6px 10px;border-radius:6px;font-size:11px;white-space:nowrap;z-index:999;pointer-events:none}
+</style>
+</head>
+<body>
+
+<div class="header">
+    <h1>LeaseRadar 事业部数据看板</h1>
+    <div class="meta">
+        <span class="badge">数据日期 2026年05月09日</span>
+        <span id="genTime"></span>
+    </div>
+</div>
+
+<div class="container">
+    <div class="kpi-row" id="kpiRow"></div>
+    <div class="tabs" id="divTabs"></div>
+    <div id="divDetail"></div>
+</div>
+
+<script>
+const DATA = [{"vehicle_count": 7725, "battery_count": 11794, "contract_count": 1607, "customer_count": 807, "a1_offline": 653, "a3_location": 60, "a4_auth": 251, "d1_vehicle": 271, "b1_auth": 293, "b2_offline": 1090, "b3_fence": 43, "offline_7": 466, "offline_30": 313, "b_rent": 8485, "b_idle": 3258, "b_repair": 24, "b_other": 27, "total_receivable": 844353692.0, "total_received": 742346102.0, "total_overdue": 102007591.0, "overdue_90": 50111839.0, "overdue_180": 28032256.0, "overdue_contracts": 1030, "overdue_severe": 338, "expired_not_returned": 421, "expiry_risk_high": 1607, "cu_d1": 4, "cu_d2": 0, "cu_overdue": 517, "avg_energy_7": 1023.4, "avg_energy_30": 822.7, "collection_rate": 87.9, "risk_score": 30.2, "division": "事业一部"}, {"vehicle_count": 9117, "battery_count": 12584, "contract_count": 2358, "customer_count": 1071, "a1_offline": 354, "a3_location": 66, "a4_auth": 199, "d1_vehicle": 84, "b1_auth": 194, "b2_offline": 692, "b3_fence": 67, "offline_7": 329, "offline_30": 140, "b_rent": 9934, "b_idle": 2639, "b_repair": 0, "b_other": 11, "total_receivable": 711269559.0, "total_received": 612693860.0, "total_overdue": 98575697.0, "overdue_90": 28503686.0, "overdue_180": 12230417.0, "overdue_contracts": 1596, "overdue_severe": 408, "expired_not_returned": 388, "expiry_risk_high": 2358, "cu_d1": 5, "cu_d2": 0, "cu_overdue": 746, "avg_energy_7": 667.3, "avg_energy_30": 594.9, "collection_rate": 86.1, "risk_score": 20.2, "division": "事业二部"}, {"vehicle_count": 10248, "battery_count": 12489, "contract_count": 1625, "customer_count": 912, "a1_offline": 585, "a3_location": 86, "a4_auth": 228, "d1_vehicle": 124, "b1_auth": 363, "b2_offline": 749, "b3_fence": 56, "offline_7": 536, "offline_30": 261, "b_rent": 11194, "b_idle": 1264, "b_repair": 0, "b_other": 31, "total_receivable": 651069103.0, "total_received": 555900849.0, "total_overdue": 95168253.0, "overdue_90": 35075868.0, "overdue_180": 19225131.0, "overdue_contracts": 888, "overdue_severe": 204, "expired_not_returned": 339, "expiry_risk_high": 1625, "cu_d1": 7, "cu_d2": 0, "cu_overdue": 524, "avg_energy_7": 593.5, "avg_energy_30": 513.5, "collection_rate": 85.4, "risk_score": 23.8, "division": "事业三部"}, {"vehicle_count": 7025, "battery_count": 8924, "contract_count": 1291, "customer_count": 632, "a1_offline": 416, "a3_location": 37, "a4_auth": 174, "d1_vehicle": 104, "b1_auth": 254, "b2_offline": 715, "b3_fence": 22, "offline_7": 377, "offline_30": 248, "b_rent": 7364, "b_idle": 1529, "b_repair": 0, "b_other": 31, "total_receivable": 445584805.0, "total_received": 398312543.0, "total_overdue": 47272264.0, "overdue_90": 13853036.0, "overdue_180": 10290349.0, "overdue_contracts": 591, "overdue_severe": 70, "expired_not_returned": 67, "expiry_risk_high": 1291, "cu_d1": 6, "cu_d2": 0, "cu_overdue": 304, "avg_energy_7": 577.7, "avg_energy_30": 509.4, "collection_rate": 89.4, "risk_score": 19.9, "division": "事业四部"}, {"vehicle_count": 2224, "battery_count": 3633, "contract_count": 207, "customer_count": 134, "a1_offline": 216, "a3_location": 38, "a4_auth": 117, "d1_vehicle": 89, "b1_auth": 238, "b2_offline": 588, "b3_fence": 35, "offline_7": 168, "offline_30": 69, "b_rent": 2791, "b_idle": 837, "b_repair": 1, "b_other": 4, "total_receivable": 236228669.0, "total_received": 178606762.0, "total_overdue": 57621905.0, "overdue_90": 25473730.0, "overdue_180": 13801850.0, "overdue_contracts": 184, "overdue_severe": 56, "expired_not_returned": 46, "expiry_risk_high": 207, "cu_d1": 2, "cu_d2": 0, "cu_overdue": 115, "avg_energy_7": 986.3, "avg_energy_30": 724.6, "collection_rate": 75.6, "risk_score": 40.8, "division": "事业五部"}, {"vehicle_count": 3754, "battery_count": 4366, "contract_count": 353, "customer_count": 228, "a1_offline": 279, "a3_location": 3, "a4_auth": 29, "d1_vehicle": 87, "b1_auth": 132, "b2_offline": 183, "b3_fence": 3, "offline_7": 237, "offline_30": 109, "b_rent": 4065, "b_idle": 252, "b_repair": 11, "b_other": 38, "total_receivable": 326120193.0, "total_received": 265064697.0, "total_overdue": 61055493.0, "overdue_90": 16816284.0, "overdue_180": 5888700.0, "overdue_contracts": 308, "overdue_severe": 132, "expired_not_returned": 42, "expiry_risk_high": 353, "cu_d1": 2, "cu_d2": 0, "cu_overdue": 203, "avg_energy_7": 610.1, "avg_energy_30": 524.5, "collection_rate": 81.3, "risk_score": 25.3, "division": "事业六部"}, {"vehicle_count": 39, "battery_count": 55, "contract_count": 14, "customer_count": 9, "a1_offline": 15, "a3_location": 1, "a4_auth": 0, "d1_vehicle": 4, "b1_auth": 0, "b2_offline": 1, "b3_fence": 1, "offline_7": 1, "offline_30": 1, "b_rent": 54, "b_idle": 0, "b_repair": 0, "b_other": 1, "total_receivable": 2619200.0, "total_received": 745760.0, "total_overdue": 1873440.0, "overdue_90": 865730.0, "overdue_180": 243720.0, "overdue_contracts": 12, "overdue_severe": 7, "expired_not_returned": 0, "expiry_risk_high": 14, "cu_d1": 0, "cu_d2": 0, "cu_overdue": 8, "avg_energy_7": 2027.2, "avg_energy_30": 2745.5, "collection_rate": 28.5, "risk_score": 45.5, "division": "矿山事业部"}, {"vehicle_count": 11, "battery_count": 1753, "contract_count": 2, "customer_count": 1, "a1_offline": 6, "a3_location": 0, "a4_auth": 0, "d1_vehicle": 4, "b1_auth": 344, "b2_offline": 171, "b3_fence": 4, "offline_7": 4, "offline_30": 2, "b_rent": 616, "b_idle": 1004, "b_repair": 2, "b_other": 131, "total_receivable": 2473837.0, "total_received": 108800.0, "total_overdue": 2365037.0, "overdue_90": 2324237.0, "overdue_180": 2297037.0, "overdue_contracts": 2, "overdue_severe": 2, "expired_not_returned": 9, "expiry_risk_high": 2, "cu_d1": 0, "cu_d2": 0, "cu_overdue": 1, "avg_energy_7": 407.2, "avg_energy_30": 272.8, "collection_rate": 4.4, "risk_score": 87.9, "division": "其他"}];
+const TOP_CUSTOMERS = {"事业三部": [{"name": "广东粤通启源芯动力科技有限公司", "vehicles": 127, "overdue_periods": 37.3, "overdue_amount": 7607531, "offline_30_pct": 8.7, "auth_alert_pct": 0.0, "company_alert": "否", "risk_score": 453.4}, {"name": "峨眉山启星能科技有限责任公司", "vehicles": 50, "overdue_periods": 28.3, "overdue_amount": 7506048, "offline_30_pct": 0.0, "auth_alert_pct": 0.0, "company_alert": "否", "risk_score": 358.1}, {"name": "贵州菱浩宏威贸易有限公司", "vehicles": 3, "overdue_periods": 29.2, "overdue_amount": 522325, "offline_30_pct": 100.0, "auth_alert_pct": 0.0, "company_alert": "否", "risk_score": 347.2}, {"name": "成都运惠物流有限公司", "vehicles": 2, "overdue_periods": 22.3, "overdue_amount": 246807, "offline_30_pct": 100.0, "auth_alert_pct": 0.0, "company_alert": "否", "risk_score": 275.5}, {"name": "汕头粤启新能源科技有限公司", "vehicles": 30, "overdue_periods": 22.6, "overdue_amount": 3453100, "offline_30_pct": 0.0, "auth_alert_pct": 0.0, "company_alert": "否", "risk_score": 260.5}, {"name": "广东启源芯动力科技有限公司", "vehicles": 311, "overdue_periods": 9.0, "overdue_amount": 9288260, "offline_30_pct": 0.0, "auth_alert_pct": 17.4, "company_alert": "否", "risk_score": 188.1}, {"name": "海南江东锐达新能源运输服务有限公司", "vehicles": 15, "overdue_periods": 9.3, "overdue_amount": 431689, "offline_30_pct": 93.3, "auth_alert_pct": 0.0, "company_alert": "否", "risk_score": 144.0}, {"name": "四川中恒动联物流有限公司", "vehicles": 20, "overdue_periods": 8.0, "overdue_amount": 1040000, "offline_30_pct": 95.0, "auth_alert_pct": 0.0, "company_alert": "否", "risk_score": 137.9}, {"name": "金沙县三盛能源有限公司", "vehicles": 1, "overdue_periods": 3.0, "overdue_amount": 13800, "offline_30_pct": 100.0, "auth_alert_pct": 0.0, "company_alert": "是", "risk_score": 130.1}, {"name": "贵州凯投新能源汽车运输有限公司", "vehicles": 1, "overdue_periods": 6.5, "overdue_amount": 46100, "offline_30_pct": 100.0, "auth_alert_pct": 0.0, "company_alert": "否", "risk_score": 115.5}], "事业四部": [{"name": "洛阳新栾能源科技有限公司", "vehicles": 4, "overdue_periods": 36.0, "overdue_amount": 1339200, "offline_30_pct": 100.0, "auth_alert_pct": 0.0, "company_alert": "否", "risk_score": 423.4}, {"name": "新质力（河南）机械设备有限公司", "vehicles": 28, "overdue_periods": 18.5, "overdue_amount": 2659000, "offline_30_pct": 25.0, "auth_alert_pct": 0.0, "company_alert": "否", "risk_score": 224.1}, {"name": "国电投（河南）新动力科技有限公司", "vehicles": 1, "overdue_periods": 17.4, "overdue_amount": 710181, "offline_30_pct": 0.0, "auth_alert_pct": 0.0, "company_alert": "否", "risk_score": 181.1}, {"name": "融合新能源（长春）有限公司", "vehicles": 24, "overdue_periods": 13.2, "overdue_amount": 2807237, "offline_30_pct": 8.3, "auth_alert_pct": 0.0, "company_alert": "否", "risk_score": 164.2}, {"name": "上海耀汇充科技有限公司", "vehicles": 5, "overdue_periods": 11.0, "overdue_amount": 209900, "offline_30_pct": 0.0, "auth_alert_pct": 0.0, "company_alert": "否", "risk_score": 112.1}, {"name": "宁波至合物流有限公司", "vehicles": 10, "overdue_periods": 7.4, "overdue_amount": 360500, "offline_30_pct": 60.0, "auth_alert_pct": 0.0, "company_alert": "否", "risk_score": 107.6}, {"name": "洛阳鹰途物流管理有限责任公司", "vehicles": 2, "overdue_periods": 5.4, "overdue_amount": 89952, "offline_30_pct": 100.0, "auth_alert_pct": 0.0, "company_alert": "否", "risk_score": 104.9}, {"name": "上海运运运科技有限公司", "vehicles": 2, "overdue_periods": 4.8, "overdue_amount": 225613, "offline_30_pct": 0.0, "auth_alert_pct": 0.0, "company_alert": "是", "risk_score": 100.3}, {"name": "上海亚堃机械设备有限公司", "vehicles": 1, "overdue_periods": 4.0, "overdue_amount": 21200, "offline_30_pct": 100.0, "auth_alert_pct": 0.0, "company_alert": "否", "risk_score": 90.2}, {"name": "骐骥新运碳科技（上海）有限公司", "vehicles": 78, "overdue_periods": 4.9, "overdue_amount": 1463271, "offline_30_pct": 11.5, "auth_alert_pct": 62.8, "company_alert": "否", "risk_score": 88.2}], "事业六部": [{"name": "托克逊焕电科技有限公司", "vehicles": 67, "overdue_periods": 21.0, "overdue_amount": 6765800, "offline_30_pct": 1.5, "auth_alert_pct": 0.0, "company_alert": "否", "risk_score": 278.4}, {"name": "新疆长科能源科技发展有限公司", "vehicles": 25, "overdue_periods": 8.5, "overdue_amount": 1100000, "offline_30_pct": 56.0, "auth_alert_pct": 0.0, "company_alert": "否", "risk_score": 124.0}, {"name": "托克逊县宇胜供应链管理有限公司", "vehicles": 12, "overdue_periods": 7.1, "overdue_amount": 508000, "offline_30_pct": 50.0, "auth_alert_pct": 0.0, "company_alert": "否", "risk_score": 101.1}, {"name": "北京藤铭供应链管理有限公司", "vehicles": 15, "overdue_periods": 5.4, "overdue_amount": 450000, "offline_30_pct": 73.3, "auth_alert_pct": 0.0, "company_alert": "否", "risk_score": 95.2}, {"name": "新疆晖越道路运输有限公司", "vehicles": 50, "overdue_periods": 6.8, "overdue_amount": 1884000, "offline_30_pct": 10.0, "auth_alert_pct": 0.0, "company_alert": "否", "risk_score": 91.8}, {"name": "玛纳斯县鸿途运输有限责任公司", "vehicles": 4, "overdue_periods": 4.0, "overdue_amount": 96000, "offline_30_pct": 0.0, "auth_alert_pct": 0.0, "company_alert": "是", "risk_score": 91.0}, {"name": "托克逊县畅达物流运输有限公司", "vehicles": 72, "overdue_periods": 6.8, "overdue_amount": 1949610, "offline_30_pct": 0.0, "auth_alert_pct": 0.0, "company_alert": "否", "risk_score": 87.5}, {"name": "新疆运昌顺物流服务有限公司", "vehicles": 15, "overdue_periods": 7.3, "overdue_amount": 437500, "offline_30_pct": 6.7, "auth_alert_pct": 6.7, "company_alert": "否", "risk_score": 82.7}, {"name": "新疆九洲恒昌新能源科技有限公司", "vehicles": 99, "overdue_periods": 5.4, "overdue_amount": 2750000, "offline_30_pct": 1.0, "auth_alert_pct": 0.0, "company_alert": "否", "risk_score": 82.0}, {"name": "新疆安然道路货物运输有限公司", "vehicles": 20, "overdue_periods": 6.1, "overdue_amount": 493548, "offline_30_pct": 30.0, "auth_alert_pct": 0.0, "company_alert": "否", "risk_score": 80.9}], "事业五部": [{"name": "鄂尔多斯市昕晟陆港运输有限公司", "vehicles": 37, "overdue_periods": 15.3, "overdue_amount": 3757716, "offline_30_pct": 18.9, "auth_alert_pct": 13.5, "company_alert": "否", "risk_score": 204.1}, {"name": "内蒙古正源数智新能源有限公司", "vehicles": 190, "overdue_periods": 8.1, "overdue_amount": 7564333, "offline_30_pct": 4.2, "auth_alert_pct": 10.0, "company_alert": "否", "risk_score": 161.7}, {"name": "内蒙古赢信土石方工程有限责任公司", "vehicles": 80, "overdue_periods": 5.2, "overdue_amount": 5767500, "offline_30_pct": 0.0, "auth_alert_pct": 1.2, "company_alert": "是", "risk_score": 160.1}, {"name": "清水河县华运物流有限公司", "vehicles": 98, "overdue_periods": 8.6, "overdue_amount": 4136587, "offline_30_pct": 0.0, "auth_alert_pct": 23.5, "company_alert": "否", "risk_score": 134.4}, {"name": "内蒙古昕晟科贸有限责任公司", "vehicles": 81, "overdue_periods": 7.2, "overdue_amount": 4544496, "offline_30_pct": 19.8, "auth_alert_pct": 8.6, "company_alert": "否", "risk_score": 129.9}, {"name": "内蒙古嘉盈物流有限公司", "vehicles": 29, "overdue_periods": 10.0, "overdue_amount": 1839500, "offline_30_pct": 0.0, "auth_alert_pct": 0.0, "company_alert": "否", "risk_score": 118.4}, {"name": "宁夏骏捷供应链管理有限公司", "vehicles": 10, "overdue_periods": 8.9, "overdue_amount": 445000, "offline_30_pct": 0.0, "auth_alert_pct": 0.0, "company_alert": "否", "risk_score": 93.5}, {"name": "内蒙古栐顺商贸有限责任公司", "vehicles": 2, "overdue_periods": 9.0, "overdue_amount": 106159, "offline_30_pct": 0.0, "auth_alert_pct": 0.0, "company_alert": "否", "risk_score": 91.1}, {"name": "宁夏嘉雷华商贸有限公司", "vehicles": 3, "overdue_periods": 2.7, "overdue_amount": 48203, "offline_30_pct": 100.0, "auth_alert_pct": 0.0, "company_alert": "否", "risk_score": 77.5}, {"name": "包头国运绿能汽车销售服务有限公司", "vehicles": 40, "overdue_periods": 5.2, "overdue_amount": 1170885, "offline_30_pct": 10.0, "auth_alert_pct": 0.0, "company_alert": "否", "risk_score": 68.7}], "事业一部": [{"name": "上海图远物流有限公司", "vehicles": 43, "overdue_periods": 22.0, "overdue_amount": 2955647, "offline_30_pct": 14.0, "auth_alert_pct": 0.0, "company_alert": "否", "risk_score": 256.5}, {"name": "唐山鑫道运输有限公司", "vehicles": 24, "overdue_periods": 15.2, "overdue_amount": 3468088, "offline_30_pct": 75.0, "auth_alert_pct": 0.0, "company_alert": "否", "risk_score": 224.2}, {"name": "河北燕岛中屿新能源发展有限公司", "vehicles": 48, "overdue_periods": 13.0, "overdue_amount": 4179774, "offline_30_pct": 93.8, "auth_alert_pct": 0.0, "company_alert": "否", "risk_score": 218.7}, {"name": "刘洪涛", "vehicles": 1, "overdue_periods": 19.0, "overdue_amount": 123500, "offline_30_pct": 0.0, "auth_alert_pct": 0.0, "company_alert": "否", "risk_score": 191.2}, {"name": "滦州市景扬运输有限责任公司", "vehicles": 1, "overdue_periods": 13.0, "overdue_amount": 81900, "offline_30_pct": 100.0, "auth_alert_pct": 0.0, "company_alert": "否", "risk_score": 180.8}, {"name": "昌黎县仁凯商贸有限公司", "vehicles": 3, "overdue_periods": 17.0, "overdue_amount": 382500, "offline_30_pct": 0.0, "auth_alert_pct": 0.0, "company_alert": "否", "risk_score": 173.8}, {"name": "邢台晓润物流有限公司", "vehicles": 1, "overdue_periods": 16.8, "overdue_amount": 274100, "offline_30_pct": 0.0, "auth_alert_pct": 0.0, "company_alert": "否", "risk_score": 170.7}, {"name": "唐山惠之路贸易有限公司", "vehicles": 3, "overdue_periods": 15.9, "overdue_amount": 390133, "offline_30_pct": 0.0, "auth_alert_pct": 0.0, "company_alert": "否", "risk_score": 162.9}, {"name": "唐山港恒物流有限公司", "vehicles": 1, "overdue_periods": 15.7, "overdue_amount": 163646, "offline_30_pct": 0.0, "auth_alert_pct": 0.0, "company_alert": "否", "risk_score": 158.6}, {"name": "平山县永盛汽车运输有限公司", "vehicles": 33, "overdue_periods": 13.8, "overdue_amount": 1734872, "offline_30_pct": 3.0, "auth_alert_pct": 0.0, "company_alert": "否", "risk_score": 156.9}], "矿山事业部": [{"name": "融和智蓝建设工程（内蒙古）有限公司", "vehicles": 95, "overdue_periods": 17.0, "overdue_amount": 19475400, "offline_30_pct": 12.6, "auth_alert_pct": 0.0, "company_alert": "否", "risk_score": 276.3}, {"name": "上海融和智蓝矿山服务有限公司", "vehicles": 27, "overdue_periods": 21.1, "overdue_amount": 4379216, "offline_30_pct": 0.0, "auth_alert_pct": 0.0, "company_alert": "否", "risk_score": 254.8}, {"name": "华北利星行机械租赁（北京）有限公司", "vehicles": 1, "overdue_periods": 3.0, "overdue_amount": 13200, "offline_30_pct": 100.0, "auth_alert_pct": 0.0, "company_alert": "否", "risk_score": 80.1}, {"name": "河南玖一新能源科技有限公司", "vehicles": 1, "overdue_periods": 7.0, "overdue_amount": 32200, "offline_30_pct": 0.0, "auth_alert_pct": 0.0, "company_alert": "否", "risk_score": 70.3}, {"name": "邯郸供销汽车运营管理有限公司", "vehicles": 3, "overdue_periods": 5.0, "overdue_amount": 60000, "offline_30_pct": 0.0, "auth_alert_pct": 0.0, "company_alert": "否", "risk_score": 50.6}, {"name": "徐州宇之豪智能科技有限公司", "vehicles": 1, "overdue_periods": 2.0, "overdue_amount": 8000, "offline_30_pct": 0.0, "auth_alert_pct": 0.0, "company_alert": "否", "risk_score": 20.1}, {"name": "山西智辰工程机械设备有限公司", "vehicles": 5, "overdue_periods": 1.2, "overdue_amount": 21267, "offline_30_pct": 0.0, "auth_alert_pct": 0.0, "company_alert": "否", "risk_score": 12.2}, {"name": "河南海斯特新能源科技有限公司", "vehicles": 1, "overdue_periods": 1.0, "overdue_amount": 4000, "offline_30_pct": 0.0, "auth_alert_pct": 0.0, "company_alert": "否", "risk_score": 10.0}], "事业二部": [{"name": "临汾晋临运货运有限公司", "vehicles": 6, "overdue_periods": 43.8, "overdue_amount": 3068000, "offline_30_pct": 83.3, "auth_alert_pct": 0.0, "company_alert": "否", "risk_score": 472.3}, {"name": "临汾沃驰新能源科技有限公司", "vehicles": 101, "overdue_periods": 28.0, "overdue_amount": 4318287, "offline_30_pct": 2.0, "auth_alert_pct": 0.0, "company_alert": "否", "risk_score": 324.2}, {"name": "陕西博瑞通诚实业有限公司", "vehicles": 3, "overdue_periods": 13.7, "overdue_amount": 785710, "offline_30_pct": 100.0, "auth_alert_pct": 0.0, "company_alert": "否", "risk_score": 194.9}, {"name": "王晓晋", "vehicles": 1, "overdue_periods": 14.0, "overdue_amount": 92400, "offline_30_pct": 0.0, "auth_alert_pct": 100.0, "company_alert": "否", "risk_score": 170.9}, {"name": "山西兴泰钙业有限公司", "vehicles": 29, "overdue_periods": 11.7, "overdue_amount": 2310200, "offline_30_pct": 6.9, "auth_alert_pct": 10.3, "company_alert": "否", "risk_score": 146.7}, {"name": "忻州市宏欣物流有限公司", "vehicles": 84, "overdue_periods": 9.1, "overdue_amount": 4211741, "offline_30_pct": 0.0, "auth_alert_pct": 0.0, "company_alert": "否", "risk_score": 133.1}, {"name": "吕梁鸿胜运业有限公司", "vehicles": 3, "overdue_periods": 13.0, "overdue_amount": 257400, "offline_30_pct": 0.0, "auth_alert_pct": 0.0, "company_alert": "否", "risk_score": 132.6}, {"name": "寿阳县义通汽贸有限公司", "vehicles": 4, "overdue_periods": 7.0, "overdue_amount": 160500, "offline_30_pct": 0.0, "auth_alert_pct": 0.0, "company_alert": "是", "risk_score": 121.6}, {"name": "阳城县远宏商贸有限公司", "vehicles": 8, "overdue_periods": 6.8, "overdue_amount": 341000, "offline_30_pct": 0.0, "auth_alert_pct": 0.0, "company_alert": "是", "risk_score": 121.4}, {"name": "寿阳县德睿汽车运输队", "vehicles": 1, "overdue_periods": 12.0, "overdue_amount": 79200, "offline_30_pct": 0.0, "auth_alert_pct": 0.0, "company_alert": "否", "risk_score": 120.8}], "其他": [{"name": "国机重工集团常林有限公司电动智能科技分公司", "vehicles": 2, "overdue_periods": 5.0, "overdue_amount": 68000, "offline_30_pct": 0.0, "auth_alert_pct": 0.0, "company_alert": "否", "risk_score": 50.7}]};
+const DIVISIONS = ["事业一部", "事业二部", "事业三部", "事业四部", "事业五部", "事业六部", "矿山事业部", "其他"];
+const COLORS = ['#4fc3f7','#66bb6a','#ffa726','#ef5350','#ab47bc','#ff7043','#26c6da','#8d6e63','#78909c'];
+const COLOR_MAP = {};
+DIVISIONS.forEach((d,i) => { COLOR_MAP[d] = COLORS[i % COLORS.length]; });
+
+// === Helpers ===
+function fmtMoney(v) {
+    if (v >= 1e8) return (v/1e8).toFixed(2) + '亿';
+    if (v >= 1e4) return (v/1e4).toFixed(1) + '万';
+    return v.toLocaleString();
+}
+function fmtMoneyFull(v) {
+    if (v >= 1e8) return (v/1e8).toFixed(2) + '亿';
+    if (v >= 1e4) return (v/1e4).toFixed(0) + '万';
+    return v.toLocaleString();
+}
+function fmtPct(v) { return v.toFixed(1) + '%'; }
+function riskClass(v) { return v < 20 ? 'risk-low' : v < 50 ? 'risk-mid' : 'risk-high'; }
+function riskLabel(v) { return v < 20 ? '低' : v < 50 ? '中' : '高'; }
+function alertColor(v, total) {
+    if (total === 0) return '#66bb6a';
+    const r = v / total;
+    return r > 0.1 ? '#ef5350' : r > 0.03 ? '#ffa726' : '#66bb6a';
+}
+
+// === Animated Number Counter ===
+function animateValue(el, start, end, duration, suffix) {
+    suffix = suffix || '';
+    const range = end - start;
+    const startTime = performance.now();
+    function step(now) {
+        const progress = Math.min((now - startTime) / duration, 1);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        const current = Math.round(start + range * eased);
+        el.textContent = current.toLocaleString() + suffix;
+        if (progress < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+}
+
+// === KPI Cards ===
+function renderKPIs() {
+    const t = DATA.reduce((a,d) => ({
+        vehicles: a.vehicles + d.vehicle_count,
+        batteries: a.batteries + d.battery_count,
+        contracts: a.contracts + d.contract_count,
+        customers: a.customers + d.customer_count,
+        overdue: a.overdue + d.total_overdue,
+        alerts: a.alerts + d.a1_offline + d.a3_location + d.a4_auth + d.b1_auth + d.b2_offline + d.b3_fence,
+    }), {vehicles:0,batteries:0,contracts:0,customers:0,overdue:0,alerts:0});
+
+    const avgRisk = (DATA.reduce((a,d) => a + d.risk_score, 0) / DATA.length).toFixed(1);
+    const totalReceivable = DATA.reduce((a,d) => a + d.total_receivable, 0);
+    const totalReceived = DATA.reduce((a,d) => a + d.total_received, 0);
+    const avgCollection = totalReceivable > 0 ? (totalReceived / totalReceivable * 100).toFixed(1) : '0.0';
+
+    document.getElementById('kpiRow').innerHTML = `
+        <div class="kpi-card c1">
+            <div class="kpi-icon" style="background:rgba(79,195,247,0.1);color:#4fc3f7;">&#9881;</div>
+            <div class="kpi-label">车辆总数</div>
+            <div class="kpi-value" id="kpiVehicles">${t.vehicles.toLocaleString()}</div>
+            <div class="kpi-sub">覆盖 ${DATA.length} 个事业部</div>
+        </div>
+        <div class="kpi-card c2">
+            <div class="kpi-icon" style="background:rgba(102,187,106,0.1);color:#66bb6a;">&#9889;</div>
+            <div class="kpi-label">电池总数</div>
+            <div class="kpi-value" id="kpiBatteries">${t.batteries.toLocaleString()}</div>
+            <div class="kpi-sub">车均 ${(t.batteries/t.vehicles).toFixed(1)} 组</div>
+        </div>
+        <div class="kpi-card c3">
+            <div class="kpi-icon" style="background:rgba(255,167,38,0.1);color:#ffa726;">&#165;</div>
+            <div class="kpi-label">逾期总金额</div>
+            <div class="kpi-value">${fmtMoney(t.overdue)}</div>
+            <div class="kpi-sub">回款率 ${avgCollection}%</div>
+        </div>
+        <div class="kpi-card c4">
+            <div class="kpi-icon" style="background:rgba(239,83,80,0.1);color:#ef5350;">&#9888;</div>
+            <div class="kpi-label">活跃告警</div>
+            <div class="kpi-value" id="kpiAlerts">${t.alerts.toLocaleString()}</div>
+            <div class="kpi-sub">车辆 + 电池合计</div>
+        </div>
+        <div class="kpi-card c5">
+            <div class="kpi-icon" style="background:rgba(171,71,188,0.1);color:#ab47bc;">&#9733;</div>
+            <div class="kpi-label">平均风险分</div>
+            <div class="kpi-value">${avgRisk}</div>
+            <div class="kpi-sub"><span class="risk-badge ${riskClass(parseFloat(avgRisk))}">${riskLabel(parseFloat(avgRisk))}风险</span></div>
+        </div>
+        <div class="kpi-card c6">
+            <div class="kpi-icon" style="background:rgba(38,198,218,0.1);color:#26c6da;">&#9734;</div>
+            <div class="kpi-label">合同 / 客户</div>
+            <div class="kpi-value" id="kpiContracts">${t.contracts.toLocaleString()}</div>
+            <div class="kpi-sub">${t.customers.toLocaleString()} 个活跃客户</div>
+        </div>
+    `;
+
+    // Animate KPI numbers
+    setTimeout(() => {
+        animateValue(document.getElementById('kpiVehicles'), 0, t.vehicles, 800, '');
+        animateValue(document.getElementById('kpiBatteries'), 0, t.batteries, 800, '');
+        animateValue(document.getElementById('kpiAlerts'), 0, t.alerts, 800, '');
+        animateValue(document.getElementById('kpiContracts'), 0, t.contracts, 800, '');
+    }, 200);
+}
+
+// === Tabs (with Overview) ===
+let activeDiv = -1;  // -1 = overview
+function renderTabs() {
+    let html = `<div class="tab ${activeDiv===-1?'active':''}" onclick="switchDiv(-1)">总览</div>`;
+    html += DIVISIONS.map((d,i) =>
+        `<div class="tab ${i===activeDiv?'active':''}" onclick="switchDiv(${i})">${d}</div>`
+    ).join('');
+    document.getElementById('divTabs').innerHTML = html;
+}
+function switchDiv(i) {
+    activeDiv = i;
+    renderTabs();
+    if (i === -1) renderOverview();
+    else renderDetail();
+}
+
+// === Overview Page ===
+function renderOverview() {
+    let html = '<div class="fade-in-up">';
+
+    // Risk Heatmap Table
+    html += `<div class="panel full" style="margin-bottom:20px;">
+        <div class="panel-title"><span class="dot" style="background:#ab47bc;"></span> 各事业部风险全景</div>
+        <div style="overflow-x:auto;">
+        <table class="heatmap">
+            <thead><tr>
+                <th>事业部</th><th>风险分</th><th>车辆</th><th>电池</th><th>合同</th><th>客户</th>
+                <th>A1离线</th><th>A4鉴权</th><th>B2离线</th><th>逾期总额</th><th>回款率</th>
+            </tr></thead>
+            <tbody>
+                ${DATA.map((d,i) => {
+                    const rc = d.risk_score < 20 ? '#66bb6a' : d.risk_score < 50 ? '#ffa726' : '#ef5350';
+                    const oc = d.collection_rate < 85 ? '#ef5350' : d.collection_rate < 92 ? '#ffa726' : '#66bb6a';
+                    return `<tr onclick="switchDiv(${i})" style="cursor:pointer">
+                        <td class="div-name" style="border-left:3px solid ${COLORS[i]}">${d.division}</td>
+                        <td><span class="risk-badge ${riskClass(d.risk_score)}">${d.risk_score}</span></td>
+                        <td style="color:#fff;font-weight:600">${d.vehicle_count.toLocaleString()}</td>
+                        <td style="color:#fff;font-weight:600">${d.battery_count.toLocaleString()}</td>
+                        <td style="color:#fff">${d.contract_count}</td>
+                        <td style="color:#fff">${d.customer_count}</td>
+                        <td style="color:${d.a1_offline>0?'#ef5350':'#66bb6a'}">${d.a1_offline}</td>
+                        <td style="color:${d.a4_auth>0?'#ef5350':'#66bb6a'}">${d.a4_auth}</td>
+                        <td style="color:${d.b2_offline>0?'#ffa726':'#66bb6a'}">${d.b2_offline}</td>
+                        <td style="color:${d.total_overdue>0?'#ef5350':'#66bb6a'}">${fmtMoney(d.total_overdue)}</td>
+                        <td style="color:${oc}">${fmtPct(d.collection_rate)}</td>
+                    </tr>`;
+                }).join('')}
+            </tbody>
+        </table>
+        </div>
+    </div>`;
+
+    // Row: Radar + Overview Cards
+    html += `<div class="grid">
+        <div class="panel">
+            <div class="panel-title"><span class="dot" style="background:#4fc3f7;"></span> 多维度风险雷达图</div>
+            <div class="radar-wrap">
+                ${renderRadarSVG()}
+            </div>
+        </div>
+        <div class="panel">
+            <div class="panel-title"><span class="dot" style="background:#66bb6a;"></span> 资产规模分布</div>
+            ${DATA.map((d,i) => {
+                const maxV = Math.max(...DATA.map(x => x.vehicle_count), 1);
+                const maxB = Math.max(...DATA.map(x => x.battery_count), 1);
+                const vPct = d.vehicle_count / maxV * 100;
+                const bPct = d.battery_count / maxB * 100;
+                return `<div class="stacked-bar-wrap" onclick="switchDiv(${i})" style="cursor:pointer">
+                    <div class="stacked-bar-label"><span class="sname" style="color:${COLORS[i]}">${d.division}</span><span class="sval">${d.vehicle_count} 辆 / ${d.battery_count} 组</span></div>
+                    <div class="stacked-bar">
+                        <div class="stacked-seg" style="width:${vPct}%;background:${COLORS[i]}80;" data-tip="车辆 ${d.vehicle_count}"></div>
+                        <div class="stacked-seg" style="width:${bPct}%;background:${COLORS[i]}40;" data-tip="电池 ${d.battery_count}"></div>
+                    </div>
+                </div>`;
+            }).join('')}
+        </div>
+    </div>`;
+
+    // Row: Overdue + Alert overview bars
+    html += `<div class="grid">
+        <div class="panel">
+            <div class="panel-title"><span class="dot" style="background:#ffa726;"></span> 逾期金额对比</div>
+            ${(() => {
+                const sorted = [...DATA].sort((a,b) => b.total_overdue - a.total_overdue);
+                const maxAmt = Math.max(...sorted.map(x => x.total_overdue), 1);
+                return sorted.map((d,i) => {
+                    const ci = DIVISIONS.indexOf(d.division);
+                    return `<div class="cmp-bar-wrap" onclick="switchDiv(${ci})" style="cursor:pointer">
+                        <div class="cmp-bar-label"><span class="name">${d.division}</span><span class="value">${fmtMoney(d.total_overdue)}</span></div>
+                        <div class="cmp-bar"><div class="cmp-bar-fill" style="width:${Math.max(d.total_overdue/maxAmt*100,2)}%;background:${COLORS[ci]};"></div></div>
+                    </div>`;
+                }).join('');
+            })()}
+        </div>
+        <div class="panel">
+            <div class="panel-title"><span class="dot" style="background:#ef5350;"></span> 活跃告警对比</div>
+            ${(() => {
+                const sorted = [...DATA].map(d => ({...d, totalAlerts: d.a1_offline+d.a3_location+d.a4_auth+d.b1_auth+d.b2_offline+d.b3_fence})).sort((a,b) => b.totalAlerts - a.totalAlerts);
+                const maxAl = Math.max(...sorted.map(x => x.totalAlerts), 1);
+                return sorted.map((d,i) => {
+                    const ci = DIVISIONS.indexOf(d.division);
+                    return `<div class="cmp-bar-wrap" onclick="switchDiv(${ci})" style="cursor:pointer">
+                        <div class="cmp-bar-label"><span class="name">${d.division}</span><span class="value">${d.totalAlerts} 个</span></div>
+                        <div class="cmp-bar"><div class="cmp-bar-fill" style="width:${Math.max(d.totalAlerts/maxAl*100,2)}%;background:${COLORS[ci]};"></div></div>
+                    </div>`;
+                }).join('');
+            })()}
+        </div>
+    </div>`;
+
+    // Global Customer Risk TOP10
+    const allCustomers = [];
+    for (const div in TOP_CUSTOMERS) {
+        TOP_CUSTOMERS[div].forEach(c => allCustomers.push({...c, division: div}));
+    }
+    allCustomers.sort((a,b) => b.risk_score - a.risk_score);
+    const top10 = allCustomers.slice(0, 10);
+
+    html += `<div class="panel full" style="margin-top:20px;">
+        <div class="panel-title"><span class="dot" style="background:#ff7043;"></span> 全局客户风险 TOP10</div>
+        <div style="overflow-x:auto;">
+        <table class="data-table">
+            <thead><tr>
+                <th>#</th><th>客户名称</th><th>所属事业部</th><th style="text-align:right">车辆数</th><th style="text-align:right">逾期期数</th><th style="text-align:right">逾期金额</th><th style="text-align:right">30天离线%</th><th>企业异常</th><th>风险分</th>
+            </tr></thead>
+            <tbody>
+                ${top10.length === 0 ? '<tr><td colspan="9" style="text-align:center;color:#5a7a94;padding:24px;">暂无风险客户数据</td></tr>' :
+                top10.map((c,i) => `<tr>
+                    <td style="color:#5a7a94">${i+1}</td>
+                    <td class="name" title="${c.name}">${c.name}</td>
+                    <td style="color:${COLOR_MAP[c.division] || '#8ab4d0'};font-size:12px">${c.division}</td>
+                    <td class="num">${c.vehicles}</td>
+                    <td class="num" style="color:${c.overdue_periods>0?'#ef5350':'#66bb6a'}">${c.overdue_periods}</td>
+                    <td class="num" style="color:${c.overdue_amount>0?'#ef5350':'#66bb6a'}">${fmtMoney(c.overdue_amount)}</td>
+                    <td class="num" style="color:${c.offline_30_pct>10?'#ef5350':c.offline_30_pct>3?'#ffa726':'#66bb6a'}">${c.offline_30_pct}%</td>
+                    <td style="color:${c.company_alert==='是'?'#ef5350':'#66bb6a'}">${c.company_alert}</td>
+                    <td><span class="risk-badge ${riskClass(c.risk_score)}">${c.risk_score}</span></td>
+                </tr>`).join('')}
+            </tbody>
+        </table>
+        </div>
+    </div>`;
+
+    html += '</div>';
+    document.getElementById('divDetail').innerHTML = html;
+}
+
+// === Radar SVG ===
+function renderRadarSVG() {
+    const dims = ['告警密度','离线率','逾期严重度','到期风险','客户告警'];
+    const dimKeys = [
+        d => {const a=d.a1_offline+d.a3_location+d.a4_auth+d.b1_auth+d.b2_offline+d.b3_fence; const t=d.vehicle_count+d.battery_count; return t>0?Math.min(a/t*100,100):0;},
+        d => d.vehicle_count>0?Math.min(d.offline_30/d.vehicle_count*100,100):0,
+        d => {const r=d.total_overdue>0&&d.total_receivable>0?d.total_overdue/d.total_receivable:0; return Math.min(r*100,100);},
+        d => d.contract_count>0?Math.min(d.expired_not_returned/d.contract_count*200,100):0,
+        d => d.customer_count>0?Math.min((d.cu_d1+d.cu_d2)/d.customer_count*100,100):0,
+    ];
+
+    const cx=140,cy=130,R=100,n=dims.length;
+    let svg = `<svg width="280" height="270" viewBox="0 0 280 270">`;
+
+    // Grid rings
+    for (let ring=1;ring<=5;ring++) {
+        const r=R*ring/5;
+        let points='';
+        for(let i=0;i<n;i++){const a=-Math.PI/2+i*2*Math.PI/n;points+=`${cx+r*Math.cos(a)},${cy+r*Math.sin(a)} `;}
+        svg+=`<polygon points="${points.trim()}" fill="none" stroke="#1a2d42" stroke-width="1" opacity="${ring===5?.6:.3}"/>`;
+    }
+
+    // Axes + labels
+    for(let i=0;i<n;i++){
+        const a=-Math.PI/2+i*2*Math.PI/n;
+        const x2=cx+R*Math.cos(a),y2=cy+R*Math.sin(a);
+        svg+=`<line x1="${cx}" y1="${cy}" x2="${x2}" y2="${y2}" stroke="#1a2d42" stroke-width="1"/>`;
+        const lx=cx+(R+18)*Math.cos(a),ly=cy+(R+18)*Math.sin(a);
+        const anchor=Math.abs(Math.cos(a))<0.1?'middle':Math.cos(a)>0?'start':'end';
+        svg+=`<text x="${lx}" y="${ly}" text-anchor="${anchor}" fill="#5a7a94" font-size="11" dominant-baseline="middle">${dims[i]}</text>`;
+    }
+
+    // Data polygons
+    DATA.forEach((d,di) => {
+        let points='';
+        dimKeys.forEach(fn => {
+            const val=fn(d);
+            const r=R*Math.min(val,100)/100;
+            const idx=dimKeys.indexOf(fn);
+            const a=-Math.PI/2+idx*2*Math.PI/n;
+            points+=`${cx+r*Math.cos(a)},${cy+r*Math.sin(a)} `;
+        });
+        svg+=`<polygon points="${points.trim()}" fill="${COLORS[di]}20" stroke="${COLORS[di]}" stroke-width="2" opacity="0.8"/>`;
+        // Dots
+        dimKeys.forEach(fn => {
+            const val=fn(d);
+            const r=R*Math.min(val,100)/100;
+            const idx=dimKeys.indexOf(fn);
+            const a=-Math.PI/2+idx*2*Math.PI/n;
+            svg+=`<circle cx="${cx+r*Math.cos(a)}" cy="${cy+r*Math.sin(a)}" r="3" fill="${COLORS[di]}"/>`;
+        });
+    });
+
+    // Legend
+    DATA.forEach((d,i) => {
+        svg+=`<rect x="${10}" y="${240+i*0}" width="0" height="0" fill="none"/>`;
+    });
+
+    svg+='</svg>';
+
+    // HTML legend below SVG
+    svg+='<div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:8px">';
+    DATA.forEach((d,i) => {
+        svg+=`<div style="display:flex;align-items:center;gap:5px;font-size:11px;color:#8ab4d0"><div style="width:10px;height:3px;background:${COLORS[i]};border-radius:2px"></div>${d.division}</div>`;
+    });
+    svg+='</div>';
+
+    return svg;
+}
+
+// === Division Detail ===
+function renderDetail() {
+    const d = DATA[activeDiv];
+    const div = d.division;
+    const cc = TOP_CUSTOMERS[div] || [];
+
+    // Gauge
+    const gaugeColor = d.risk_score < 20 ? '#66bb6a' : d.risk_score < 50 ? '#ffa726' : '#ef5350';
+    const gaugeAngle = Math.min(d.risk_score / 100 * 270, 270);
+
+    // Battery donut
+    const bTotal = d.b_rent + d.b_idle + d.b_repair + (d.b_other || 0);
+    const bRentPct = bTotal > 0 ? (d.b_rent / bTotal * 100) : 0;
+    const bIdlePct = bTotal > 0 ? (d.b_idle / bTotal * 100) : 0;
+    const bRepairPct = bTotal > 0 ? (d.b_repair / bTotal * 100) : 0;
+    const bOtherPct = bTotal > 0 ? ((d.b_other || 0) / bTotal * 100) : 0;
+
+    // Alert bar
+    const alertData = [
+        {label:'A1离线', val:d.a1_offline, color:'#ef5350'},
+        {label:'A3定位', val:d.a3_location, color:'#ab47bc'},
+        {label:'A4鉴权', val:d.a4_auth, color:'#ff7043'},
+        {label:'B1鉴权', val:d.b1_auth, color:'#26c6da'},
+        {label:'B2离线', val:d.b2_offline, color:'#8d6e63'},
+        {label:'B3围栏', val:d.b3_fence, color:'#78909c'},
+        {label:'D1综合', val:d.d1_vehicle, color:'#ef5350'},
+    ];
+    const maxAlert = Math.max(...alertData.map(a => a.val), 1);
+
+    // Collection rate comparison
+    const allRates = DATA.map(x => ({rate: x.collection_rate, div: x.division}));
+    const maxRate = Math.max(...allRates.map(x => x.rate), 1);
+
+    // Overdue comparison
+    const allOverdue = DATA.map(x => ({amt: x.total_overdue, div: x.division}));
+    const maxOverdue = Math.max(...allOverdue.map(x => x.amt), 1);
+
+    let html = '<div class="fade-in">';
+
+    // Row 1: Risk Gauge + Asset Overview + Battery Status
+    html += `<div class="grid triple">
+        <div class="panel">
+            <div class="panel-title"><span class="dot" style="background:#ab47bc;"></span> 综合风险评分</div>
+            <div class="gauge-wrap">
+                <svg width="180" height="110" viewBox="0 0 180 110">
+                    <defs>
+                        <linearGradient id="gaugeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                            <stop offset="0%" style="stop-color:#66bb6a"/>
+                            <stop offset="50%" style="stop-color:#ffa726"/>
+                            <stop offset="100%" style="stop-color:#ef5350"/>
+                        </linearGradient>
+                    </defs>
+                    <path d="M 20 95 A 70 70 0 0 1 160 95" fill="none" stroke="#1a2d42" stroke-width="12" stroke-linecap="round"/>
+                    <path d="M 20 95 A 70 70 0 0 1 160 95" fill="none" stroke="${gaugeColor}" stroke-width="12" stroke-linecap="round"
+                        stroke-dasharray="${gaugeAngle} 270" stroke-dashoffset="0"/>
+                    <text x="90" y="82" text-anchor="middle" fill="#fff" font-size="32" font-weight="700">${d.risk_score}</text>
+                    <text x="90" y="100" text-anchor="middle" fill="#5a7a94" font-size="12">分 / 100</text>
+                </svg>
+            </div>
+            <div style="text-align:center;margin-top:4px;">
+                <span class="risk-badge ${riskClass(d.risk_score)}">${riskLabel(d.risk_score)}风险</span>
+            </div>
+            <div class="metric-pair">
+                <div class="metric-item"><div class="mi-label">逾期合同</div><div class="mi-value">${d.overdue_contracts}</div></div>
+                <div class="metric-item"><div class="mi-label">严重逾期(≥3期)</div><div class="mi-value" style="color:${d.overdue_severe>0?'#ef5350':'#66bb6a'}">${d.overdue_severe}</div></div>
+            </div>
+        </div>
+
+        <div class="panel">
+            <div class="panel-title"><span class="dot" style="background:#4fc3f7;"></span> 资产总览</div>
+            <div class="mini-kpis">
+                <div class="mini-kpi"><div class="val">${d.vehicle_count.toLocaleString()}</div><div class="lbl">在册车辆</div></div>
+                <div class="mini-kpi"><div class="val">${d.battery_count.toLocaleString()}</div><div class="lbl">在册电池</div></div>
+                <div class="mini-kpi"><div class="val">${d.contract_count.toLocaleString()}</div><div class="lbl">合同数</div></div>
+                <div class="mini-kpi"><div class="val">${d.customer_count.toLocaleString()}</div><div class="lbl">客户数</div></div>
+            </div>
+            <div class="metric-pair">
+                <div class="metric-item"><div class="mi-label">7天日均电量</div><div class="mi-value">${d.avg_energy_7} kWh</div></div>
+                <div class="metric-item"><div class="mi-label">30天日均电量</div><div class="mi-value">${d.avg_energy_30} kWh</div></div>
+            </div>
+            <div class="metric-pair">
+                <div class="metric-item"><div class="mi-label">离线≥7天</div><div class="mi-value" style="color:${d.offline_7>0?'#ffa726':'#66bb6a'}">${d.offline_7}</div></div>
+                <div class="metric-item"><div class="mi-label">离线≥30天</div><div class="mi-value" style="color:${d.offline_30>0?'#ef5350':'#66bb6a'}">${d.offline_30}</div></div>
+            </div>
+        </div>
+
+        <div class="panel">
+            <div class="panel-title"><span class="dot" style="background:#66bb6a;"></span> 电池状态分布</div>
+            <div class="donut-wrap">
+                <div class="donut" style="background:conic-gradient(#4fc3f7 0deg ${bRentPct*3.6}deg, #66bb6a ${bRentPct*3.6}deg ${(bRentPct+bIdlePct)*3.6}deg, #ffa726 ${(bRentPct+bIdlePct)*3.6}deg ${(bRentPct+bIdlePct+bRepairPct)*3.6}deg, #78909c ${(bRentPct+bIdlePct+bRepairPct)*3.6}deg 360deg);">
+                    <div class="donut-hole"><div class="dval">${bTotal.toLocaleString()}</div><div class="dlbl">电池总量</div></div>
+                </div>
+                <div class="donut-legend">
+                    <div class="donut-legend-item"><div class="dot" style="background:#4fc3f7;"></div>租赁中 ${d.b_rent} (${bRentPct.toFixed(1)}%)</div>
+                    <div class="donut-legend-item"><div class="dot" style="background:#66bb6a;"></div>闲置 ${d.b_idle} (${bIdlePct.toFixed(1)}%)</div>
+                    <div class="donut-legend-item"><div class="dot" style="background:#ffa726;"></div>维修 ${d.b_repair} (${bRepairPct.toFixed(1)}%)</div>
+                    ${d.b_other > 0 ? `<div class="donut-legend-item"><div class="dot" style="background:#78909c;"></div>其他 ${d.b_other} (${bOtherPct.toFixed(1)}%)</div>` : ''}
+                </div>
+            </div>
+        </div>
+    </div>`;
+
+    // Row 2: Alert Distribution + Financial Health
+    html += `<div class="grid">
+        <div class="panel">
+            <div class="panel-title"><span class="dot" style="background:#ef5350;"></span> 告警分布</div>
+            <div class="bar-chart">
+                ${alertData.map(a => `
+                    <div class="bar-col">
+                        <div class="bar-val" style="color:${a.color}">${a.val}</div>
+                        <div class="bar" style="height:${Math.max(a.val/maxAlert*150,3)}px;background:${a.color};"></div>
+                        <div class="bar-label">${a.label}</div>
+                    </div>
+                `).join('')}
+            </div>
+        </div>
+
+        <div class="panel">
+            <div class="panel-title"><span class="dot" style="background:#ffa726;"></span> 财务健康</div>
+            <div class="mini-kpis">
+                <div class="mini-kpi"><div class="val">${fmtMoney(d.total_receivable)}</div><div class="lbl">累计应收</div></div>
+                <div class="mini-kpi"><div class="val">${fmtMoney(d.total_received)}</div><div class="lbl">累计已收</div></div>
+                <div class="mini-kpi ${d.total_overdue>0?'danger':'ok'}"><div class="val">${fmtMoney(d.total_overdue)}</div><div class="lbl">逾期总额</div></div>
+                <div class="mini-kpi ${d.collection_rate<85?'danger':d.collection_rate<92?'warn':'ok'}"><div class="val">${fmtPct(d.collection_rate)}</div><div class="lbl">回款率</div></div>
+            </div>
+            <div class="metric-pair">
+                <div class="metric-item"><div class="mi-label">逾期90天</div><div class="mi-value" style="color:${d.overdue_90>0?'#ffa726':'#66bb6a'}">${fmtMoney(d.overdue_90)}</div></div>
+                <div class="metric-item"><div class="mi-label">逾期180天</div><div class="mi-value" style="color:${d.overdue_180>0?'#ef5350':'#66bb6a'}">${fmtMoney(d.overdue_180)}</div></div>
+            </div>
+            <div class="metric-pair">
+                <div class="metric-item"><div class="mi-label">到期风险合同</div><div class="mi-value" style="color:${d.expiry_risk_high>0?'#ef5350':'#66bb6a'}">${d.expiry_risk_high}</div></div>
+                <div class="metric-item"><div class="mi-label">过期未退还</div><div class="mi-value" style="color:${d.expired_not_returned>0?'#ef5350':'#66bb6a'}">${d.expired_not_returned}</div></div>
+            </div>
+            <div class="metric-pair">
+                <div class="metric-item"><div class="mi-label">D1企业异常客户</div><div class="mi-value" style="color:${d.cu_d1>0?'#ef5350':'#66bb6a'}">${d.cu_d1}</div></div>
+                <div class="metric-item"><div class="mi-label">D2潜在风险客户</div><div class="mi-value" style="color:${d.cu_d2>0?'#ffa726':'#66bb6a'}">${d.cu_d2}</div></div>
+            </div>
+        </div>
+    </div>`;
+
+    // Row 3: Customer Risk TOP10
+    html += `<div class="panel full">
+        <div class="panel-title"><span class="dot" style="background:#ff7043;"></span> 客户风险 TOP10</div>
+        <div style="overflow-x:auto;">
+        <table class="data-table">
+            <thead><tr>
+                <th>#</th><th>客户名称</th><th style="text-align:right">车辆数</th><th style="text-align:right">逾期期数</th><th style="text-align:right">逾期金额</th><th style="text-align:right">30天离线%</th><th style="text-align:right">鉴权告警%</th><th>企业异常</th><th>风险分</th>
+            </tr></thead>
+            <tbody>
+                ${cc.length === 0 ? '<tr><td colspan="9" style="text-align:center;color:#5a7a94;padding:24px;">暂无风险客户数据</td></tr>' :
+                cc.map((c,i) => `<tr>
+                    <td style="color:#5a7a94">${i+1}</td>
+                    <td class="name" title="${c.name}">${c.name}</td>
+                    <td class="num">${c.vehicles}</td>
+                    <td class="num" style="color:${c.overdue_periods>0?'#ef5350':'#66bb6a'}">${c.overdue_periods}</td>
+                    <td class="num" style="color:${c.overdue_amount>0?'#ef5350':'#66bb6a'}">${fmtMoney(c.overdue_amount)}</td>
+                    <td class="num" style="color:${c.offline_30_pct>10?'#ef5350':c.offline_30_pct>3?'#ffa726':'#66bb6a'}">${c.offline_30_pct}%</td>
+                    <td class="num" style="color:${c.auth_alert_pct>10?'#ef5350':c.auth_alert_pct>3?'#ffa726':'#66bb6a'}">${c.auth_alert_pct}%</td>
+                    <td style="color:${c.company_alert==='是'?'#ef5350':'#66bb6a'}">${c.company_alert}</td>
+                    <td><span class="risk-badge ${riskClass(c.risk_score)}">${c.risk_score}</span></td>
+                </tr>`).join('')}
+            </tbody>
+        </table>
+        </div>
+    </div>`;
+
+    // Row 4: Cross-division comparison
+    html += `<div class="grid">
+        <div class="panel">
+            <div class="panel-title"><span class="dot" style="background:#26c6da;"></span> 回款率横向对比</div>
+            ${allRates.sort((a,b) => b.rate - a.rate).map(x => `
+                <div class="cmp-bar-wrap">
+                    <div class="cmp-bar-label"><span class="name">${x.div}</span><span class="value">${x.rate.toFixed(1)}%</span></div>
+                    <div class="cmp-bar"><div class="cmp-bar-fill" style="width:${Math.max(x.rate / maxRate * 100, 2)}%;background:${x.div === div ? '#4fc3f7' : '#1a3a55'};"></div></div>
+                </div>
+            `).join('')}
+        </div>
+        <div class="panel">
+            <div class="panel-title"><span class="dot" style="background:#ef5350;"></span> 逾期金额横向对比</div>
+            ${allOverdue.sort((a,b) => b.amt - a.amt).map(x => `
+                <div class="cmp-bar-wrap">
+                    <div class="cmp-bar-label"><span class="name">${x.div}</span><span class="value">${fmtMoney(x.amt)}</span></div>
+                    <div class="cmp-bar"><div class="cmp-bar-fill" style="width:${Math.max(x.amt / maxOverdue * 100, 2)}%;background:${x.div === div ? '#ef5350' : '#1a2030'};"></div></div>
+                </div>
+            `).join('')}
+        </div>
+    </div>`;
+
+    html += '</div>';
+    document.getElementById('divDetail').innerHTML = html;
+}
+
+// === Init ===
+document.getElementById('genTime').textContent = '生成于 ' + new Date().toLocaleString('zh-CN');
+renderKPIs();
+renderTabs();
+renderOverview();
+</script>
+</body>
+</html>

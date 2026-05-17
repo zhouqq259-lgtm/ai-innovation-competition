@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>番茄钟</title>
+<style>
+  /*
+   * ============================================================
+   * CSS 自定义属性（变量）—— 全局配色方案
+   * 通过 :root 定义，方便统一调整主题色
+   * ============================================================
+   */
+  :root {
+    --bg: #0f0f14;           /* 页面背景色：深黑紫 */
+    --surface: #1a1a24;      /* 卡片/容器背景色：稍亮的深色 */
+    --text: #e8e8f0;         /* 主文字颜色：浅灰白 */
+    --accent: #f05454;       /* 强调色（专注模式）：红色 */
+    --accent-dim: #a84444;   /* 强调色暗淡版 */
+    --rest: #4ecca3;         /* 休息模式色：青绿色 */
+    --rest-dim: #2e8b6e;     /* 休息色暗淡版 */
+    --ring-bg: #252535;      /* 圆环背景色（进度条底色） */
+    --btn-bg: #2a2a38;       /* 按钮背景色 */
+    --btn-hover: #353548;    /* 按钮悬停背景色 */
+  }
+
+  /* 全局重置：去掉所有元素的默认内外边距，统一盒模型 */
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    /* Flexbox 居中：让卡片在页面正中间 */
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;       /* 至少占满整个视口高度 */
+    user-select: none;       /* 禁止选中文字（桌面端） */
+    -webkit-user-select: none; /* 禁止选中文字（WebKit内核浏览器） */
+  }
+
+  /* 主卡片容器 */
+  .container {
+    background: var(--surface);
+    border-radius: 20px;     /* 大圆角，现代风格 */
+    padding: 48px 40px 36px;
+    text-align: center;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5); /* 深色投影增强立体感 */
+    width: 380px;            /* 固定宽度 */
+  }
+
+  /*
+   * 模式切换标签栏
+   * 三个按钮：专注 / 短休息 / 长休息
+   */
+  .tabs {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 32px;
+    background: var(--ring-bg);
+    border-radius: 12px;     /* 圆角背景条 */
+    padding: 4px;            /* 内边距让标签不贴边 */
+  }
+
+  /* 单个标签按钮 */
+  .tab {
+    flex: 1;                 /* 三个按钮等宽分配 */
+    padding: 10px 8px;
+    border: none;
+    background: transparent; /* 默认透明，激活时才显示背景 */
+    color: #888;             /* 未激活时灰色文字 */
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 500;
+    transition: all 0.2s;    /* 颜色、背景切换的平滑过渡 */
+  }
+
+  /* 激活状态的标签 */
+  .tab.active {
+    background: var(--btn-bg);
+    color: var(--text);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+  }
+
+  /* 激活时根据模式切换文字颜色 */
+  .tab.active.focus-mode { color: var(--accent); }   /* 专注=红色 */
+  .tab.active.break-mode { color: var(--rest); }      /* 休息=青色 */
+
+  /*
+   * SVG 环形进度条容器
+   * 使用 relative 定位，让计时文字可以 absolute 居中叠在环上
+   */
+  .ring-container {
+    position: relative;
+    width: 260px;
+    height: 260px;
+    margin: 0 auto 32px;
+  }
+
+  /* SVG 元素默认起点在3点钟方向，旋转-90度使其从12点方向开始 */
+  .ring { transform: rotate(-90deg); }
+
+  /* 环形进度条的底色轨道 */
+  .ring-bg { stroke: var(--ring-bg); }
+
+  /* 环形进度条的前景（已走过的时间），过渡动画让进度条平滑变化 */
+  .ring-fg { transition: stroke-dashoffset 0.3s ease, stroke 0.3s; }
+
+  /* 根据模式切换前景色 */
+  .ring-fg.focus-ring { stroke: var(--accent); }    /* 专注=红色 */
+  .ring-fg.break-ring { stroke: var(--rest); }       /* 休息=青色 */
+
+  /*
+   * 计时器数字
+   * absolute 定位在圆环正中央
+   */
+  .timer-text {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%); /* 自身宽高的一半，实现精确居中 */
+    font-size: 56px;
+    font-weight: 200;       /* 细字重，现代感 */
+    font-variant-numeric: tabular-nums; /* 等宽数字，防止跳动 */
+    letter-spacing: 2px;
+    font-family: 'SF Mono', 'Cascadia Code', 'Consolas', monospace;
+  }
+
+  /* 会话标签（如 "SESSION 1" 或 "短休息"） */
+  .session-label {
+    font-size: 13px;
+    color: #666;
+    margin-top: -20px;       /* 负边距向上靠近计时器 */
+    margin-bottom: 24px;
+    letter-spacing: 1px;
+  }
+
+  /* 底部控制按钮区 */
+  .controls {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+  }
+
+  /* 圆形按钮通用样式 */
+  .btn {
+    width: 54px;
+    height: 54px;
+    border-radius: 50%;      /* 正圆形 */
+    border: none;
+    cursor: pointer;
+    font-size: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+    background: var(--btn-bg);
+    color: var(--text);
+  }
+
+  .btn:hover { background: var(--btn-hover); transform: scale(1.05); }
+  .btn:active { transform: scale(0.95); }  /* 点击时缩小，按下反馈 */
+
+  /* 播放/暂停按钮：红色背景突出 */
+  .btn-play { background: var(--accent); color: #fff; }
+  .btn-play:hover { background: #e56464; }
+
+  .btn-reset { font-size: 18px; }
+
+  /*
+   * 番茄完成指示点
+   * 每完成一个专注 session，点亮一个红点
+   * 4个点一组，第4个完成后触发长休息
+   */
+  .sessions {
+    display: flex;
+    gap: 6px;
+    justify-content: center;
+    margin-top: 20px;
+  }
+
+  .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #333;        /* 默认深灰色=未完成 */
+    transition: background 0.3s;
+  }
+
+  .dot.done { background: var(--accent); }  /* 红色=已完成 */
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- 模式切换标签 -->
+  <div class="tabs">
+    <button class="tab active focus-mode" data-mode="focus">专注</button>
+    <button class="tab" data-mode="short">短休息</button>
+    <button class="tab" data-mode="long">长休息</button>
+  </div>
+
+  <!-- 环形进度条 + 计时数字 -->
+  <div class="ring-container">
+    <!--
+      SVG 圆环说明：
+      - cx=130, cy=130: 圆心在 130,130（画布 260x260 的中心）
+      - r=115: 半径 115px
+      - stroke-width=8: 线条宽度 8px
+      - stroke-dasharray=722.6: 圆的周长 = 2*π*115 ≈ 722.6
+        用 dasharray 将整个周长作为"一段虚线"的长度
+      - stroke-dashoffset: 控制虚线偏移量，值越大进度条越短
+        初始为0 = 完整圆环
+        当剩余时间减少时，offset 增大，视觉上进度条变短
+      - stroke-linecap=round: 端点圆角
+    -->
+    <svg class="ring" width="260" height="260" viewBox="0 0 260 260">
+      <!-- 底环：始终显示的灰色轨道 -->
+      <circle class="ring-bg" cx="130" cy="130" r="115"
+              fill="none" stroke-width="8"/>
+      <!-- 前景环：表示剩余时间的进度条 -->
+      <circle class="ring-fg focus-ring" cx="130" cy="130" r="115"
+              fill="none" stroke-width="8" stroke-linecap="round"
+              stroke-dasharray="722.6" stroke-dashoffset="0"/>
+    </svg>
+    <!-- 计时器文字，绝对定位叠在 SVG 上方 -->
+    <div class="timer-text" id="timer">25:00</div>
+  </div>
+
+  <!-- 会话标签 -->
+  <div class="session-label" id="sessionLabel">SESSION 1</div>
+
+  <!-- 控制按钮 -->
+  <div class="controls">
+    <button class="btn btn-reset" id="btnReset" title="重置">⟲</button>
+    <button class="btn btn-play" id="btnToggle" title="开始">▶</button>
+    <button class="btn btn-skip" id="btnSkip" title="跳过">⏭</button>
+  </div>
+
+  <!-- 番茄完成指示点（4个一组） -->
+  <div class="sessions" id="dots"></div>
+</div>
+
+<script>
+  /*
+   * ============================================================
+   * 模式定义
+   * 三种模式各有不同的时长和 UI 样式类
+   * ============================================================
+   */
+  const MODES = {
+    focus:  { label: '专注',  minutes: 25, cls: 'focus-mode', ringCls: 'focus-ring' },
+    short:  { label: '短休息', minutes: 5,  cls: 'break-mode', ringCls: 'break-ring' },
+    long:   { label: '长休息', minutes: 15, cls: 'break-mode', ringCls: 'break-ring' },
+  };
+
+  // 圆的周长 = 2 × π × 115 ≈ 722.6，用于计算进度条的 dashoffset
+  const CIRCUMFERENCE = 2 * Math.PI * 115; // ~722.6
+
+  /*
+   * ============================================================
+   * 应用状态变量
+   * ============================================================
+   */
+  let mode = 'focus';                        // 当前模式：focus / short / long
+  let totalSeconds = MODES[mode].minutes * 60; // 当前模式总秒数
+  let remaining = totalSeconds;              // 剩余秒数（倒计时核心变量）
+  let running = false;                       // 是否正在运行
+  let intervalId = null;                     // setInterval 返回的定时器 ID
+  let sessions = 0;                          // 已完成的专注 session 总数
+
+  // DOM 元素引用（缓存避免反复查询）
+  const timerEl     = document.getElementById('timer');
+  const labelEl     = document.getElementById('sessionLabel');
+  const btnToggle   = document.getElementById('btnToggle');
+  const btnReset    = document.getElementById('btnReset');
+  const btnSkip     = document.getElementById('btnSkip');
+  const ringFg      = document.querySelector('.ring-fg');
+  const dotsEl      = document.getElementById('dots');
+  const tabs        = document.querySelectorAll('.tab');
+
+  /**
+   * 格式化秒数为 MM:SS 格式
+   * 例：125 秒 → "02:05"
+   */
+  function fmt(sec) {
+    const m = Math.floor(sec / 60);          // 取分钟部分
+    const s = sec % 60;                       // 取秒部分
+    return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+  }
+
+  /**
+   * 根据剩余时间更新环形进度条的偏移量
+   * 原理：stroke-dashoffset 越大，可见的线条越短
+   * 剩余时间越少 → frac 越小 → (1-frac) 越大 → offset 越大 → 环越短
+   */
+  function setOffset(s) {
+    const frac = s / totalSeconds;            // 剩余时间占比（1 = 满，0 = 空）
+    ringFg.style.strokeDashoffset = CIRCUMFERENCE * (1 - frac);
+  }
+
+  /**
+   * 刷新 UI：更新计时数字、进度条、浏览器标签页标题
+   */
+  function updateDisplay() {
+    timerEl.textContent = fmt(remaining);
+    setOffset(remaining);
+    document.title = fmt(remaining) + ' - ' + MODES[mode].label;
+  }
+
+  /**
+   * 切换到指定模式
+   * 会停止当前计时、重置时间、更新 UI 样式
+   * @param {string} m - 模式名：'focus' | 'short' | 'long'
+   */
+  function switchMode(m) {
+    mode = m;
+    totalSeconds = MODES[m].minutes * 60;
+    remaining = totalSeconds;                 // 重置为满时间
+    running = false;
+    clearInterval(intervalId);                // 清除定时器
+    intervalId = null;
+
+    // 按钮恢复为播放状态
+    btnToggle.textContent = '▶';
+    btnToggle.classList.add('btn-play');
+    btnToggle.classList.remove('btn-pause');
+
+    // 更新环的前景色（红/青）
+    const info = MODES[m];
+    ringFg.className = 'ring-fg ' + info.ringCls;
+
+    // 更新标签文字：专注模式显示 "SESSION N"，休息模式显示模式名
+    labelEl.textContent = m === 'focus'
+      ? `SESSION ${Math.floor(sessions / 2) + 1}`
+      : info.label;
+
+    // 更新标签栏激活状态
+    tabs.forEach(t => {
+      t.classList.remove('active', 'focus-mode', 'break-mode');
+      if (t.dataset.mode === m) {
+        t.classList.add('active', info.cls);
+      }
+    });
+
+    updateDisplay();                          // 刷新显示
+  }
+
+  /**
+   * 计时器滴答 —— 每秒调用一次
+   * 当倒计时归零时：触发通知 → 自动进入下一阶段
+   */
+  function tick() {
+    if (remaining <= 0) {
+      // 时间到：停止定时器，通知用户，进入下一阶段
+      clearInterval(intervalId);
+      intervalId = null;
+      running = false;
+      notify();                               // 浏览器通知 + 提示音
+      advance();                              // 自动切换模式并继续
+      return;
+    }
+    remaining--;
+    updateDisplay();
+  }
+
+  /**
+   * 推进到下一个阶段
+   *
+   * 流程逻辑：
+   *   专注结束 → 已完成 session+1 → 更新指示点
+   *     → 每4个专注后进入长休息（15分钟），否则短休息（5分钟）
+   *   休息结束 → 进入专注模式
+   * 切换后自动开始计时
+   */
+  function advance() {
+    if (mode === 'focus') {
+      sessions++;                             // 完成了一个专注 session
+      updateDots();                           // 更新底部指示点
+      // 每完成 4 个专注 → 长休息；否则 → 短休息
+      switchMode(sessions % 4 === 0 ? 'long' : 'short');
+    } else {
+      // 休息结束 → 回到专注
+      switchMode('focus');
+    }
+    start();                                  // 自动开始下一阶段
+  }
+
+  /**
+   * 开始计时
+   */
+  function start() {
+    running = true;
+    btnToggle.textContent = '⏸';             // 切换为暂停图标
+    btnToggle.classList.remove('btn-play');
+    intervalId = setInterval(tick, 1000);     // 每秒调用一次 tick
+  }
+
+  /**
+   * 暂停计时
+   */
+  function pause() {
+    running = false;
+    clearInterval(intervalId);
+    intervalId = null;
+    btnToggle.textContent = '▶';              // 切换为播放图标
+    btnToggle.classList.add('btn-play');
+  }
+
+  /**
+   * 播放/暂停 切换
+   */
+  function toggle() {
+    if (running) { pause(); } else { start(); }
+  }
+
+  /**
+   * 重置：暂停并恢复当前模式为满时间，但不切换模式
+   */
+  function reset() {
+    pause();
+    remaining = totalSeconds;
+    updateDisplay();
+  }
+
+  /**
+   * 跳过当前阶段，直接进入下一阶段
+   */
+  function skip() {
+    clearInterval(intervalId);
+    intervalId = null;
+    running = false;
+    advance();
+  }
+
+  /**
+   * 浏览器通知 + 提示音
+   * 当计时结束时触发
+   */
+  function notify() {
+    // 修改浏览器标签页标题
+    document.title = '⏰ ' + MODES[mode].label + ' 结束!';
+
+    // Web Notification API：桌面弹窗通知（需用户授权）
+    if ('Notification' in window && Notification.permission === 'granted') {
+      new Notification('番茄钟', {
+        body: mode === 'focus' ? '专注时间结束，休息一下吧！' : '休息结束，继续专注！',
+        icon: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y=".9em" font-size="90">🍅</text></svg>',
+      });
+    }
+
+    /*
+     * Web Audio API 生成提示音
+     * 两声音调：800Hz → 600Hz，间隔 0.15 秒，模拟简单的叮咚声
+     * 每个音持续 0.3 秒后衰减消失
+     */
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    [800, 600].forEach((freq, i) => {
+      const o = ctx.createOscillator();       // 振荡器：生成音频信号
+      const g = ctx.createGain();             // 增益节点：控制音量
+      o.frequency.value = freq;               // 设置频率
+      o.type = 'sine';                        // 正弦波（柔和的音色）
+      g.gain.setValueAtTime(0.3, ctx.currentTime + i * 0.15);        // 初始音量 30%
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.15 + 0.3); // 0.3秒内衰减到接近0
+      o.connect(g);                           // 振荡器 → 增益节点
+      g.connect(ctx.destination);             // 增益节点 → 扬声器
+      o.start(ctx.currentTime + i * 0.15);    // 按偏移时间开始播放
+      o.stop(ctx.currentTime + i * 0.15 + 0.3); // 播放0.3秒后停止
+    });
+  }
+
+  /**
+   * 更新底部番茄完成指示点
+   * 每完成一个专注 session 点亮一个红点
+   * 4个点为一组，满4个后下一轮重置
+   */
+  function updateDots() {
+    const total = Math.floor(sessions / 2) + 1; // 当前是第几个 session 轮次
+    const round = (total - 1) % 4;               // 当前轮次内完成了几个（0~3）
+    let html = '';
+    for (let i = 0; i < 4; i++) {
+      html += `<span class="dot${i < round ? ' done' : ''}"></span>`;
+    }
+    dotsEl.innerHTML = html;
+  }
+
+  // ============================================================
+  // 事件绑定
+  // ============================================================
+
+  // 播放/暂停按钮
+  btnToggle.addEventListener('click', toggle);
+  // 重置按钮
+  btnReset.addEventListener('click', reset);
+  // 跳过按钮
+  btnSkip.addEventListener('click', skip);
+
+  // 模式切换标签
+  tabs.forEach(t => {
+    t.addEventListener('click', () => {
+      if (t.dataset.mode !== mode) {          // 仅在模式变化时才操作
+        pause();
+        switchMode(t.dataset.mode);
+      }
+    });
+  });
+
+  // 键盘快捷键
+  document.addEventListener('keydown', e => {
+    if (e.code === 'Space') { e.preventDefault(); toggle(); } // 空格 = 播放/暂停
+    if (e.code === 'KeyR')  { reset(); }                      // R = 重置
+    if (e.code === 'KeyS')  { skip(); }                       // S = 跳过
+  });
+
+  /*
+   * 请求桌面通知权限
+   * 在用户首次点击页面时弹出授权请求（浏览器要求 Notification 必须由用户手势触发）
+   * { once: true } 表示只执行一次
+   */
+  document.addEventListener('click', () => {
+    if ('Notification' in window && Notification.permission === 'default') {
+      Notification.requestPermission();
+    }
+  }, { once: true });
+
+  // ============================================================
+  // 初始化：绘制指示点 + 显示初始时间
+  // ============================================================
+  updateDots();
+  updateDisplay();
+</script>
+</body>
+</html>
